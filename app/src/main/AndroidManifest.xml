@@ -12,9 +12,9 @@
         android:theme="@style/Theme.TP4Navigation"
         android:windowSoftInputMode="adjustResize">
 
-        <!-- شاشة البداية: تسجيل الدخول -->
+        <!-- شاشة البداية المتحركة -->
         <activity
-            android:name=".LoginActivity"
+            android:name=".SplashActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -22,12 +22,17 @@
             </intent-filter>
         </activity>
 
+        <!-- شاشة تسجيل الدخول -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false" />
+
         <!-- شاشة إنشاء حساب -->
         <activity
             android:name=".RegisterActivity"
             android:exported="false" />
 
-        <!-- الشاشة الرئيسية بعد الدخول -->
+        <!-- الشاشة الرئيسية -->
         <activity
             android:name=".MainActivity"
             android:exported="false" />
