@@ -17,9 +17,12 @@ import com.google.android.material.textfield.TextInputEditText;
 
 public class RegisterActivity extends AppCompatActivity {
 
+    private static final long OTP_DURATION_MS = 5 * 60 * 1000L;
+
     private TextInputEditText edtFullName, edtEmailRegister, edtPasswordRegister, edtConfirmPassword;
     private Button btnRegister;
     private TextView txtGoToLogin;
+    private DatabaseHelper dbHelper;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,6 +35,8 @@ public class RegisterActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        dbHelper = new DatabaseHelper(this);
 
         edtFullName = findViewById(R.id.edtFullName);
         edtEmailRegister = findViewById(R.id.edtEmailRegister);
@@ -63,12 +68,40 @@ public class RegisterActivity extends AppCompatActivity {
                 return;
             }
 
-            Toast.makeText(this, "Compte créé avec succès !", Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
-            intent.putExtra("user_name", fullName);
-            intent.putExtra("user_email", email);
-            startActivity(intent);
-            finish();
+            if (dbHelper.isEmailExists(email)) {
+                edtEmailRegister.setError("Cet email est déjà enregistré");
+                return;
+            }
+
+            btnRegister.setEnabled(false);
+            String otpCode = EmailSender.generateSixDigitOtp();
+            long expiryMillis = System.currentTimeMillis() + OTP_DURATION_MS;
+
+            boolean saved = dbHelper.insertOrUpdatePendingUser(fullName, email, password, otpCode, expiryMillis);
+            if (!saved) {
+                btnRegister.setEnabled(true);
+                Toast.makeText(this, "Erreur lors de l'enregistrement", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            EmailSender.sendOtpEmail(email, fullName, otpCode, new EmailSender.SendCallback() {
+                @Override
+                public void onSuccess() {
+                    btnRegister.setEnabled(true);
+                    Toast.makeText(RegisterActivity.this, "Code OTP envoyé par e-mail", Toast.LENGTH_SHORT).show();
+                    Intent intent = new Intent(RegisterActivity.this, VerifyOtpActivity.class);
+                    intent.putExtra("user_name", fullName);
+                    intent.putExtra("user_email", email);
+                    startActivity(intent);
+                    finish();
+                }
+
+                @Override
+                public void onError(String errorMessage) {
+                    btnRegister.setEnabled(true);
+                    Toast.makeText(RegisterActivity.this, "Erreur envoi OTP : " + errorMessage, Toast.LENGTH_LONG).show();
+                }
+            });
         });
 
         txtGoToLogin.setOnClickListener(v -> finish());
